@@ -17,13 +17,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PatientControllerTest {
 
     private StubPatientFhirService patientFhirService;
+    private ActivityLogService activityLogService;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         patientFhirService = new StubPatientFhirService();
+        activityLogService = new ActivityLogService();
         mockMvc = MockMvcBuilders.standaloneSetup(
-                new PatientController(patientFhirService, new ObjectMapper())).build();
+                new PatientController(patientFhirService, activityLogService, new ObjectMapper())).build();
     }
 
     @Test
@@ -48,6 +50,8 @@ class PatientControllerTest {
 
         assertThat(patientFhirService.called).isTrue();
         assertThat(patientFhirService.searchedIdentifier).isEqualTo("12345");
+        assertThat(activityLogService.getRecentEntries())
+                .anySatisfy(entry -> assertThat(entry.action()).isEqualTo("Búsqueda de pacientes"));
     }
 
     @Test
@@ -97,10 +101,47 @@ class PatientControllerTest {
         assertThat(patientFhirService.updatedPatient.getGivenName()).isEqualTo("Lucía");
     }
 
+    @Test
+    void showsActivityTabAndRecordsValidationErrors() throws Exception {
+        mockMvc.perform(post("/patients/search"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("index"))
+                .andExpect(model().attribute("activeTab", "patients"))
+                .andExpect(model().attributeExists("activityLogs"))
+                .andExpect(model().attribute("activityLogCount", 1));
+
+        assertThat(activityLogService.getRecentEntries().get(0).severity()).isEqualTo("Aviso");
+        assertThat(activityLogService.getRecentEntries().get(0).message())
+                .isEqualTo("Solicitud rechazada por validación.");
+    }
+
+    @Test
+    void opensActivityTab() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/logs"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("index"))
+                .andExpect(model().attribute("activeTab", "activity"));
+    }
+
+    @Test
+    void recordsFhirApiErrorsWithoutLoggingSearchCriteria() throws Exception {
+        patientFhirService.failure = new FhirApiException("La API UNICAS respondió con el estado HTTP 503.");
+
+        mockMvc.perform(post("/patients/search").param("name", "Nombre privado"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("error",
+                        "La API UNICAS respondió con el estado HTTP 503."));
+
+        ActivityLogEntry entry = activityLogService.getRecentEntries().get(0);
+        assertThat(entry.severity()).isEqualTo("Error");
+        assertThat(entry.message()).contains("503").doesNotContain("Nombre privado");
+    }
+
     private static class StubPatientFhirService extends PatientFhirService {
         private boolean called;
         private String searchedIdentifier;
         private JsonNode response;
+        private FhirApiException failure;
         private PatientCreateForm createdPatient;
         private PatientUpdateForm updatedPatient;
         private DiagnosisForm addedDiagnosis;
@@ -112,6 +153,9 @@ class PatientControllerTest {
         @Override
         public JsonNode search(String name, String identifier) {
             called = true;
+            if (failure != null) {
+                throw failure;
+            }
             searchedIdentifier = identifier;
             return response;
         }

@@ -1,6 +1,6 @@
 # unicas-fhir-springboot
 
-Aplicación web Java con Spring Boot para consultar y gestionar recursos FHIR en UNICAS. Incluye búsqueda de pacientes, creación y modificación de recursos `Patient`, y creación de diagnósticos como recursos `Condition` vinculados a un paciente. La aplicación no persiste los datos.
+Aplicación web Java con Spring Boot para consultar y gestionar recursos FHIR en UNICAS. Incluye búsqueda de pacientes, creación y modificación de recursos `Patient`, y creación de diagnósticos como recursos `Condition` vinculados a un paciente. No persiste los recursos FHIR ni los datos de pacientes.
 
 ## Requisitos
 
@@ -29,6 +29,10 @@ Abre <http://localhost:8080>. `UNICAS_BASE_URL` debe ser la URL base FHIR autori
 - **Añadir diagnóstico:** `POST /Condition`, vinculado al paciente con `Condition.subject`. El sistema de codificación inicial es SNOMED CT (`http://snomed.info/sct`) y se puede cambiar en el formulario.
 
 Las escrituras están **desactivadas por defecto**. Para activarlas define `UNICAS_WRITES_ENABLED=true`; la cuenta/token FHIR debe tener permisos de lectura, creación y actualización apropiados. La actualización requiere lectura de `Patient/{id}` además de escritura. UNICAS puede exigir perfiles, campos o sistemas de codificación adicionales: confirma sus requisitos antes de utilizar estas operaciones con datos reales.
+
+## Actividad y logs
+
+La pestaña **Actividad y errores** (también disponible en `/logs`) muestra las últimas 200 operaciones, validaciones y errores. El panel no guarda datos de pacientes ni credenciales y su historial en memoria se reinicia al reiniciar la aplicación. Spring Boot escribe los logs técnicos y de actividad en `logs/unicas-fhir.log`, con rotación diaria por tamaño (10 MB por archivo, hasta 7 días y 70 MB en total); la salida también aparece en la consola.
 
 También se puede crear un JAR ejecutable con `mvn clean package` y ejecutarlo mediante `java -jar target/unicas-fhir-springboot-0.0.1-SNAPSHOT.jar`.
 

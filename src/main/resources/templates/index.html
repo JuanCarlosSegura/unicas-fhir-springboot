@@ -19,6 +19,35 @@
         <code>UNICAS_WRITES_ENABLED=true</code> solo en un entorno protegido y autorizado.
     </section>
 
+    <section class="notice success" role="status" th:if="${success}" th:text="${success}"></section>
+    <section class="notice error" role="alert" th:if="${error}" th:text="${error}"></section>
+
+    <nav class="tabs" role="tablist" aria-label="Secciones de gestión">
+        <button class="tab-button" type="button" role="tab" id="patients-tab"
+                aria-controls="patients-panel" th:attr="aria-selected=${activeTab == 'patients'}"
+                th:classappend="${activeTab == 'patients'} ? ' active' : ''" data-tab="patients">
+            Pacientes <span class="tab-count">01</span>
+        </button>
+        <button class="tab-button" type="button" role="tab" id="diagnoses-tab"
+                aria-controls="diagnoses-panel" th:attr="aria-selected=${activeTab == 'diagnoses'}"
+                th:classappend="${activeTab == 'diagnoses'} ? ' active' : ''" data-tab="diagnoses">
+            Diagnósticos <span class="tab-count">02</span>
+        </button>
+        <button class="tab-button" type="button" role="tab" id="activity-tab"
+                aria-controls="activity-panel" th:attr="aria-selected=${activeTab == 'activity'}"
+                th:classappend="${activeTab == 'activity'} ? ' active' : ''" data-tab="activity">
+            Actividad y errores <span class="log-count" th:text="${activityLogCount}">0</span>
+        </button>
+    </nav>
+
+    <section class="tab-panel" id="patients-panel" role="tabpanel" aria-labelledby="patients-tab"
+             data-tab-panel="patients" th:hidden="${activeTab != 'patients'}">
+        <div class="section-heading">
+            <p class="eyebrow">Gestión de pacientes</p>
+            <h2>Pacientes</h2>
+            <p>Busca, crea o actualiza recursos Patient en el servidor FHIR configurado.</p>
+        </div>
+        <div class="card-grid">
     <section class="card" aria-labelledby="search-title">
         <h2 id="search-title">Buscar pacientes</h2>
         <form method="post" th:action="@{/patients/search}" th:object="${searchForm}">
@@ -111,7 +140,21 @@
             <button type="submit" th:disabled="${!writesEnabled}">Modificar en UNICAS</button>
         </form>
     </section>
+        </div>
+        <section class="card result" aria-labelledby="result-title"
+                 th:if="${result != null and activeTab == 'patients'}">
+            <h2 id="result-title">Respuesta FHIR</h2>
+            <pre th:text="${result}"></pre>
+        </section>
+    </section>
 
+    <section class="tab-panel" id="diagnoses-panel" role="tabpanel" aria-labelledby="diagnoses-tab"
+             data-tab-panel="diagnoses" th:hidden="${activeTab != 'diagnoses'}">
+        <div class="section-heading">
+            <p class="eyebrow">Registro clínico</p>
+            <h2>Diagnósticos</h2>
+            <p>Añade un recurso Condition y vincúlalo al paciente correspondiente.</p>
+        </div>
     <section class="card" aria-labelledby="diagnosis-title">
         <h2 id="diagnosis-title">Añadir diagnóstico</h2>
         <p class="hint">Se crea un recurso FHIR Condition y se vincula al paciente indicado.</p>
@@ -139,16 +182,58 @@
             <button type="submit" th:disabled="${!writesEnabled}">Añadir diagnóstico</button>
         </form>
     </section>
-
-    <section class="notice success" role="status" th:if="${success}" th:text="${success}"></section>
-    <section class="notice error" role="alert" th:if="${error}" th:text="${error}"></section>
-
-    <section class="card result" aria-labelledby="result-title" th:if="${result}">
-        <h2 id="result-title">Respuesta FHIR</h2>
-        <pre th:text="${result}"></pre>
+        <section class="card result" aria-labelledby="diagnosis-result-title"
+                 th:if="${result != null and activeTab == 'diagnoses'}">
+            <h2 id="diagnosis-result-title">Respuesta FHIR</h2>
+            <pre th:text="${result}"></pre>
+        </section>
     </section>
 
-    <footer>La aplicación no guarda los datos. Las operaciones de escritura usan recursos FHIR Patient y Condition.</footer>
+    <section class="tab-panel" id="activity-panel" role="tabpanel" aria-labelledby="activity-tab"
+             data-tab-panel="activity" th:hidden="${activeTab != 'activity'}">
+        <div class="section-heading">
+            <p class="eyebrow">Monitorización</p>
+            <h2>Actividad y errores</h2>
+            <p>Registro local de operaciones recientes. No se incluyen nombres, identificadores ni datos clínicos.</p>
+        </div>
+        <section class="card activity-card" aria-label="Registro de actividad">
+            <div class="activity-summary">
+                <div>
+                    <span class="status-indicator"></span>
+                    <strong>Registro activo</strong>
+                </div>
+                <span class="hint">Últimos <span th:text="${activityLogCount}">0</span> eventos · máximo 200 en memoria</span>
+            </div>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(activityLogs)}">
+                <table>
+                    <thead>
+                    <tr><th>Hora</th><th>Nivel</th><th>Operación</th><th>Detalle</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="entry : ${activityLogs}">
+                        <td class="timestamp" th:text="${entry.timestamp}"></td>
+                        <td><span class="severity"
+                                  th:classappend="${' severity-' + entry.severityClass}"
+                                  th:text="${entry.severity}"></span></td>
+                        <td class="action-name" th:text="${entry.action}"></td>
+                        <td th:text="${entry.message}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="empty-state" th:if="${#lists.isEmpty(activityLogs)}">
+                <span class="empty-icon">✓</span>
+                <h3>Aún no hay actividad</h3>
+                <p>Las búsquedas, escrituras, validaciones y errores aparecerán aquí.</p>
+            </div>
+        </section>
+    </section>
+
+    <footer>
+        Los registros de actividad no contienen datos clínicos. El historial de la pantalla se conserva en memoria
+        hasta un máximo de 200 eventos; los logs técnicos se escriben en <code>logs/unicas-fhir.log</code>.
+    </footer>
 </main>
+<script th:src="@{/tabs.js}" defer></script>
 </body>
 </html>
