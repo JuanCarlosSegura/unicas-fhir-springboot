@@ -1,4 +1,4 @@
-package es.sanidad.unicas.patient;
+package es.sanidad.unicas.patient.exception;
 
 public class FhirApiException extends RuntimeException {
 

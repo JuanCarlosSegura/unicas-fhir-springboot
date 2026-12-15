@@ -1,4 +1,4 @@
-package es.sanidad.unicas.patient;
+package es.sanidad.unicas.patient.activity;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;

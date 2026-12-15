@@ -28,6 +28,10 @@ Abre <http://localhost:8080>. `UNICAS_BASE_URL` debe ser la URL base FHIR autori
 - **Modificar paciente:** obtiene `GET /Patient/{id}`, cambia solo los campos introducidos en el formulario y envía el recurso completo mediante `PUT /Patient/{id}`. Se conservan los demás campos FHIR existentes.
 - **Añadir diagnóstico:** `POST /Condition`, vinculado al paciente con `Condition.subject`. El sistema de codificación inicial es SNOMED CT (`http://snomed.info/sct`) y se puede cambiar en el formulario.
 
+## Estructura del código
+
+El código de pacientes está organizado por responsabilidad dentro de `patient`: `controller` gestiona las rutas web, `dto` contiene los formularios, `service` coordina las operaciones FHIR, `activity` mantiene el registro de actividad y `exception` define errores de integración. La configuración transversal del cliente FHIR permanece en `config`.
+
 Las escrituras están **desactivadas por defecto**. Para activarlas define `UNICAS_WRITES_ENABLED=true`; la cuenta/token FHIR debe tener permisos de lectura, creación y actualización apropiados. La actualización requiere lectura de `Patient/{id}` además de escritura. UNICAS puede exigir perfiles, campos o sistemas de codificación adicionales: confirma sus requisitos antes de utilizar estas operaciones con datos reales.
 
 ## Actividad y logs

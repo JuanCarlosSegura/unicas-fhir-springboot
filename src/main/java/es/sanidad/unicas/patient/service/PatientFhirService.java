@@ -1,5 +1,9 @@
-package es.sanidad.unicas.patient;
+package es.sanidad.unicas.patient.service;
 
+import es.sanidad.unicas.patient.dto.DiagnosisForm;
+import es.sanidad.unicas.patient.dto.PatientCreateForm;
+import es.sanidad.unicas.patient.dto.PatientUpdateForm;
+import es.sanidad.unicas.patient.exception.FhirApiException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;

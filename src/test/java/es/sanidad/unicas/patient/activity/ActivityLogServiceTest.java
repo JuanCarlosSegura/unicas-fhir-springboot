@@ -1,4 +1,4 @@
-package es.sanidad.unicas.patient;
+package es.sanidad.unicas.patient.activity;
 
 import org.junit.jupiter.api.Test;
 

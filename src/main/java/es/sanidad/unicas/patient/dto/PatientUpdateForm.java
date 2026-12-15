@@ -1,4 +1,4 @@
-package es.sanidad.unicas.patient;
+package es.sanidad.unicas.patient.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
