@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Consulta FHIR UNICAS</title>
+    <link rel="stylesheet" th:href="@{/styles.css}">
+</head>
+<body>
+<main class="container">
+    <header>
+        <p class="eyebrow">Integración FHIR</p>
+        <h1>Consulta de pacientes UNICAS</h1>
+        <p class="intro">Busca recursos <code>Patient</code> en el servidor FHIR configurado.</p>
+    </header>
+
+    <section class="card" aria-labelledby="search-title">
+        <h2 id="search-title">Criterios de búsqueda</h2>
+        <form method="post" th:action="@{/patients/search}" th:object="${searchForm}">
+            <label for="name">Nombre</label>
+            <input id="name" type="text" th:field="*{name}" maxlength="100"
+                   placeholder="Nombre o parte del nombre" autocomplete="off">
+            <p class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p>
+
+            <label for="identifier">Identificador</label>
+            <input id="identifier" type="text" th:field="*{identifier}" maxlength="100"
+                   placeholder="Identificador del paciente" autocomplete="off">
+            <p class="field-error" th:if="${#fields.hasErrors('identifier')}" th:errors="*{identifier}"></p>
+            <p class="field-error" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
+
+            <button type="submit">Buscar en UNICAS</button>
+        </form>
+    </section>
+
+    <section class="notice error" role="alert" th:if="${error}" th:text="${error}"></section>
+
+    <section class="card result" aria-labelledby="result-title" th:if="${result}">
+        <h2 id="result-title">Respuesta FHIR</h2>
+        <pre th:text="${result}"></pre>
+    </section>
+
+    <footer>La búsqueda consulta el endpoint FHIR <code>Patient</code>. No se guardan los datos en esta aplicación.</footer>
+</main>
+</body>
+</html>
