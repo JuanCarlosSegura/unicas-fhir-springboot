@@ -24,7 +24,7 @@ public class UnicasClientConfiguration {
         var builder = RestClient.builder()
                 .baseUrl(baseUrl)
                 .requestFactory(requestFactory)
-                .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_FHIR_JSON_VALUE);
+                .defaultHeader(HttpHeaders.ACCEPT, "application/fhir+json");
         if (!bearerToken.isBlank()) {
             builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + bearerToken);
         }
