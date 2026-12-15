@@ -3,19 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Consulta FHIR UNICAS</title>
+    <title>Gestión FHIR UNICAS</title>
     <link rel="stylesheet" th:href="@{/styles.css}">
 </head>
 <body>
 <main class="container">
     <header>
         <p class="eyebrow">Integración FHIR</p>
-        <h1>Consulta de pacientes UNICAS</h1>
-        <p class="intro">Busca recursos <code>Patient</code> en el servidor FHIR configurado.</p>
+        <h1>Gestión de pacientes UNICAS</h1>
+        <p class="intro">Consulta y gestiona recursos de pacientes y diagnósticos en el servidor FHIR configurado.</p>
     </header>
 
+    <section class="notice warning" role="status" th:unless="${writesEnabled}">
+        Las operaciones de escritura están desactivadas. Configura
+        <code>UNICAS_WRITES_ENABLED=true</code> solo en un entorno protegido y autorizado.
+    </section>
+
     <section class="card" aria-labelledby="search-title">
-        <h2 id="search-title">Criterios de búsqueda</h2>
+        <h2 id="search-title">Buscar pacientes</h2>
         <form method="post" th:action="@{/patients/search}" th:object="${searchForm}">
             <label for="name">Nombre</label>
             <input id="name" type="text" th:field="*{name}" maxlength="100"
@@ -32,6 +37,110 @@
         </form>
     </section>
 
+    <section class="card" aria-labelledby="create-title">
+        <h2 id="create-title">Crear paciente</h2>
+        <form method="post" th:action="@{/patients/create}" th:object="${createForm}">
+            <label for="create-given-name">Nombre</label>
+            <input id="create-given-name" type="text" th:field="*{givenName}" maxlength="100" required>
+            <p class="field-error" th:if="${#fields.hasErrors('givenName')}" th:errors="*{givenName}"></p>
+
+            <label for="create-family-name">Apellidos</label>
+            <input id="create-family-name" type="text" th:field="*{familyName}" maxlength="100" required>
+            <p class="field-error" th:if="${#fields.hasErrors('familyName')}" th:errors="*{familyName}"></p>
+
+            <label for="create-identifier">Identificador (opcional)</label>
+            <input id="create-identifier" type="text" th:field="*{identifier}" maxlength="100">
+            <p class="field-error" th:if="${#fields.hasErrors('identifier')}" th:errors="*{identifier}"></p>
+
+            <label for="create-identifier-system">Sistema del identificador (opcional)</label>
+            <input id="create-identifier-system" type="text" th:field="*{identifierSystem}" maxlength="300"
+                   placeholder="URI definida por tu organización">
+            <p class="field-error" th:if="${#fields.hasErrors('identifierSystem')}"
+               th:errors="*{identifierSystem}"></p>
+
+            <label for="create-birth-date">Fecha de nacimiento (opcional)</label>
+            <input id="create-birth-date" type="date" th:field="*{birthDate}">
+            <p class="field-error" th:if="${#fields.hasErrors('birthDate')}" th:errors="*{birthDate}"></p>
+
+            <label for="create-gender">Género FHIR (opcional)</label>
+            <select id="create-gender" th:field="*{gender}">
+                <option value="">Sin especificar</option>
+                <option value="female">female</option>
+                <option value="male">male</option>
+                <option value="other">other</option>
+                <option value="unknown">unknown</option>
+            </select>
+            <p class="field-error" th:if="${#fields.hasErrors('gender')}" th:errors="*{gender}"></p>
+
+            <p class="field-error" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
+            <button type="submit" th:disabled="${!writesEnabled}">Crear en UNICAS</button>
+        </form>
+    </section>
+
+    <section class="card" aria-labelledby="update-title">
+        <h2 id="update-title">Modificar paciente</h2>
+        <p class="hint">Usa el ID FHIR del recurso Patient. Deja en blanco los campos que no quieras modificar.</p>
+        <form method="post" th:action="@{/patients/update}" th:object="${updateForm}">
+            <label for="update-id">ID FHIR del paciente</label>
+            <input id="update-id" type="text" th:field="*{id}" maxlength="64" required>
+            <p class="field-error" th:if="${#fields.hasErrors('id')}" th:errors="*{id}"></p>
+
+            <label for="update-given-name">Nuevo nombre</label>
+            <input id="update-given-name" type="text" th:field="*{givenName}" maxlength="100">
+            <p class="field-error" th:if="${#fields.hasErrors('givenName')}" th:errors="*{givenName}"></p>
+
+            <label for="update-family-name">Nuevos apellidos</label>
+            <input id="update-family-name" type="text" th:field="*{familyName}" maxlength="100">
+            <p class="field-error" th:if="${#fields.hasErrors('familyName')}" th:errors="*{familyName}"></p>
+
+            <label for="update-birth-date">Nueva fecha de nacimiento</label>
+            <input id="update-birth-date" type="date" th:field="*{birthDate}">
+            <p class="field-error" th:if="${#fields.hasErrors('birthDate')}" th:errors="*{birthDate}"></p>
+
+            <label for="update-gender">Nuevo género FHIR</label>
+            <select id="update-gender" th:field="*{gender}">
+                <option value="">Sin cambios</option>
+                <option value="female">female</option>
+                <option value="male">male</option>
+                <option value="other">other</option>
+                <option value="unknown">unknown</option>
+            </select>
+            <p class="field-error" th:if="${#fields.hasErrors('gender')}" th:errors="*{gender}"></p>
+
+            <p class="field-error" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
+            <button type="submit" th:disabled="${!writesEnabled}">Modificar en UNICAS</button>
+        </form>
+    </section>
+
+    <section class="card" aria-labelledby="diagnosis-title">
+        <h2 id="diagnosis-title">Añadir diagnóstico</h2>
+        <p class="hint">Se crea un recurso FHIR Condition y se vincula al paciente indicado.</p>
+        <form method="post" th:action="@{/patients/diagnoses}" th:object="${diagnosisForm}">
+            <label for="diagnosis-patient-id">ID FHIR del paciente</label>
+            <input id="diagnosis-patient-id" type="text" th:field="*{patientId}" maxlength="64" required>
+            <p class="field-error" th:if="${#fields.hasErrors('patientId')}" th:errors="*{patientId}"></p>
+
+            <label for="diagnosis-code-system">Sistema de codificación</label>
+            <input id="diagnosis-code-system" type="text" th:field="*{codeSystem}" maxlength="300" required>
+            <p class="field-error" th:if="${#fields.hasErrors('codeSystem')}" th:errors="*{codeSystem}"></p>
+
+            <label for="diagnosis-code">Código</label>
+            <input id="diagnosis-code" type="text" th:field="*{code}" maxlength="64" required>
+            <p class="field-error" th:if="${#fields.hasErrors('code')}" th:errors="*{code}"></p>
+
+            <label for="diagnosis-display">Descripción</label>
+            <input id="diagnosis-display" type="text" th:field="*{display}" maxlength="200" required>
+            <p class="field-error" th:if="${#fields.hasErrors('display')}" th:errors="*{display}"></p>
+
+            <label for="diagnosis-onset-date">Fecha de inicio (opcional)</label>
+            <input id="diagnosis-onset-date" type="date" th:field="*{onsetDate}">
+            <p class="field-error" th:if="${#fields.hasErrors('onsetDate')}" th:errors="*{onsetDate}"></p>
+
+            <button type="submit" th:disabled="${!writesEnabled}">Añadir diagnóstico</button>
+        </form>
+    </section>
+
+    <section class="notice success" role="status" th:if="${success}" th:text="${success}"></section>
     <section class="notice error" role="alert" th:if="${error}" th:text="${error}"></section>
 
     <section class="card result" aria-labelledby="result-title" th:if="${result}">
@@ -39,7 +148,7 @@
         <pre th:text="${result}"></pre>
     </section>
 
-    <footer>La búsqueda consulta el endpoint FHIR <code>Patient</code>. No se guardan los datos en esta aplicación.</footer>
+    <footer>La aplicación no guarda los datos. Las operaciones de escritura usan recursos FHIR Patient y Condition.</footer>
 </main>
 </body>
 </html>

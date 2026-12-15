@@ -1,0 +1,68 @@
+package es.sanidad.unicas.patient;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PastOrPresent;
+import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
+
+public class PatientUpdateForm {
+
+    @NotBlank(message = "El identificador FHIR del paciente es obligatorio.")
+    @Pattern(regexp = "^[A-Za-z0-9.-]{1,64}$", message = "El identificador FHIR no tiene un formato válido.")
+    private String id;
+
+    @Size(max = 100, message = "El nombre no puede superar los 100 caracteres.")
+    private String givenName;
+
+    @Size(max = 100, message = "Los apellidos no pueden superar los 100 caracteres.")
+    private String familyName;
+
+    @Pattern(regexp = "^(male|female|other|unknown)?$", message = "Selecciona un género FHIR válido.")
+    private String gender;
+
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    @PastOrPresent(message = "La fecha de nacimiento no puede ser futura.")
+    private LocalDate birthDate;
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public String getGivenName() {
+        return givenName;
+    }
+
+    public void setGivenName(String givenName) {
+        this.givenName = givenName;
+    }
+
+    public String getFamilyName() {
+        return familyName;
+    }
+
+    public void setFamilyName(String familyName) {
+        this.familyName = familyName;
+    }
+
+    public String getGender() {
+        return gender;
+    }
+
+    public void setGender(String gender) {
+        this.gender = gender;
+    }
+
+    public LocalDate getBirthDate() {
+        return birthDate;
+    }
+
+    public void setBirthDate(LocalDate birthDate) {
+        this.birthDate = birthDate;
+    }
+}

@@ -16,14 +16,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class PatientControllerTest {
 
-    private StubPatientSearchService patientSearchService;
+    private StubPatientFhirService patientFhirService;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
-        patientSearchService = new StubPatientSearchService();
+        patientFhirService = new StubPatientFhirService();
         mockMvc = MockMvcBuilders.standaloneSetup(
-                new PatientController(patientSearchService, new ObjectMapper())).build();
+                new PatientController(patientFhirService, new ObjectMapper())).build();
     }
 
     @Test
@@ -33,12 +33,12 @@ class PatientControllerTest {
                 .andExpect(view().name("index"))
                 .andExpect(model().attributeHasErrors("searchForm"));
 
-        assertThat(patientSearchService.called).isFalse();
+        assertThat(patientFhirService.called).isFalse();
     }
 
     @Test
     void searchesByIdentifierAndShowsFhirResponse() throws Exception {
-        patientSearchService.response = JsonNodeFactory.instance.objectNode().put("resourceType", "Bundle");
+        patientFhirService.response = JsonNodeFactory.instance.objectNode().put("resourceType", "Bundle");
 
         mockMvc.perform(post("/patients/search").param("identifier", "12345"))
                 .andExpect(status().isOk())
@@ -46,23 +46,91 @@ class PatientControllerTest {
                 .andExpect(model().attribute("result",
                         org.hamcrest.Matchers.containsString("\"resourceType\" : \"Bundle\"")));
 
-        assertThat(patientSearchService.called).isTrue();
-        assertThat(patientSearchService.searchedIdentifier).isEqualTo("12345");
+        assertThat(patientFhirService.called).isTrue();
+        assertThat(patientFhirService.searchedIdentifier).isEqualTo("12345");
     }
 
-    private static class StubPatientSearchService extends PatientSearchService {
+    @Test
+    void createsPatientFromForm() throws Exception {
+        patientFhirService.response = JsonNodeFactory.instance.objectNode().put("resourceType", "Patient");
+
+        mockMvc.perform(post("/patients/create")
+                        .param("givenName", "Ana")
+                        .param("familyName", "Pérez"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("index"))
+                .andExpect(model().attributeExists("result"));
+
+        assertThat(patientFhirService.createdPatient.getGivenName()).isEqualTo("Ana");
+        assertThat(patientFhirService.createdPatient.getFamilyName()).isEqualTo("Pérez");
+    }
+
+    @Test
+    void addsDiagnosisFromForm() throws Exception {
+        patientFhirService.response = JsonNodeFactory.instance.objectNode().put("resourceType", "Condition");
+
+        mockMvc.perform(post("/patients/diagnoses")
+                        .param("patientId", "patient-123")
+                        .param("codeSystem", "http://snomed.info/sct")
+                        .param("code", "44054006")
+                        .param("display", "Diabetes mellitus type 2"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("index"))
+                .andExpect(model().attributeExists("result"));
+
+        assertThat(patientFhirService.addedDiagnosis.getPatientId()).isEqualTo("patient-123");
+        assertThat(patientFhirService.addedDiagnosis.getCode()).isEqualTo("44054006");
+    }
+
+    @Test
+    void updatesPatientFromForm() throws Exception {
+        patientFhirService.response = JsonNodeFactory.instance.objectNode().put("resourceType", "Patient");
+
+        mockMvc.perform(post("/patients/update")
+                        .param("id", "patient-123")
+                        .param("givenName", "Lucía"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("index"))
+                .andExpect(model().attributeExists("result"));
+
+        assertThat(patientFhirService.updatedPatient.getId()).isEqualTo("patient-123");
+        assertThat(patientFhirService.updatedPatient.getGivenName()).isEqualTo("Lucía");
+    }
+
+    private static class StubPatientFhirService extends PatientFhirService {
         private boolean called;
         private String searchedIdentifier;
         private JsonNode response;
+        private PatientCreateForm createdPatient;
+        private PatientUpdateForm updatedPatient;
+        private DiagnosisForm addedDiagnosis;
 
-        private StubPatientSearchService() {
-            super(null);
+        private StubPatientFhirService() {
+            super(null, new ObjectMapper(), true);
         }
 
         @Override
         public JsonNode search(String name, String identifier) {
             called = true;
             searchedIdentifier = identifier;
+            return response;
+        }
+
+        @Override
+        public JsonNode createPatient(PatientCreateForm form) {
+            createdPatient = form;
+            return response;
+        }
+
+        @Override
+        public JsonNode updatePatient(PatientUpdateForm form) {
+            updatedPatient = form;
+            return response;
+        }
+
+        @Override
+        public JsonNode addDiagnosis(DiagnosisForm form) {
+            addedDiagnosis = form;
             return response;
         }
     }
